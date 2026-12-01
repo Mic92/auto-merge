@@ -1,15 +1,15 @@
 {
   "compilerOptions": {
     "module": "ESNext",
-    "target": "ES5",
-    "lib": ["dom", "es2016"],
+    "target": "ES2022",
+    "lib": ["ES2022"],
     "types": ["node"],
     "strict": true,
     "noFallthroughCasesInSwitch": true,
     "strictNullChecks": true,
     "esModuleInterop": true,
     "rootDir": "src",
-    "moduleResolution": "node"
+    "moduleResolution": "bundler"
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules"]

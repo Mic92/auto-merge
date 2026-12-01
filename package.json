@@ -4,8 +4,9 @@
   "private": true,
   "description": "A GitHub action that will automatically approve and merge pull requests based on configurable rules.",
   "scripts": {
-    "build": "rm -rf dist && ncc build ./src/index.ts -o dist --license licenses.txt",
-    "watch": "ncc build ./src/index.ts -o dist --watch",
+    "build": "rm -rf dist && esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.js",
+    "watch": "npm run build -- --watch",
+    "typecheck": "tsc --noEmit",
     "prettier": "prettier --write .",
     "lint": "prettier --check ."
   },
@@ -27,9 +28,9 @@
     "@octokit/webhooks": "^14.0.0",
     "@octokit/webhooks-types": "^7.6.1",
     "@types/node": "^26.0.0",
-    "@vercel/ncc": "^0.45.0",
+    "esbuild": "^0.28.2",
     "prettier": "^3.2.5",
     "tslib": "^2.6.2",
-    "typescript": "^5.4.3"
+    "typescript": "^7.0.2"
   }
 }
