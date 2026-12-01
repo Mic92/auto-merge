@@ -6,7 +6,7 @@ Thank you for your interest in contributing to auto-merge! This document provide
 
 ### Prerequisites
 
-- Node.js 20.x or higher
+- Node.js 24.x or higher
 - npm or nix with direnv
 
 ### Getting Started
