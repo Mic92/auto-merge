@@ -38466,10 +38466,10 @@ var retryDelays = [1, 1, 1, 2, 3, 4, 5, 10, 20, 40, 60].map(function (a) { retur
 var timeout = 6 * 60 * 60 * 1000;
 function run() {
     return run_awaiter(this, void 0, void 0, function () {
-        var requiredLabels, hasRequiredLabels, startTime, context, payload, token, approve, autoMerge, merge, mergeMethod, pr, Octokit, octokit, graphqlWithAuth, maybeAuthenticatedUser, e_1, enableAutoMerge, mergeWhenPossible, getPR, approvePR, result;
+        var requiredLabels, hasRequiredLabels, startTime, context, payload, token, approve, autoMerge, merge, mergeMethod, pr, Octokit, octokit, hasLabels, _loop_1, _i, _a, delay, state_1, graphqlWithAuth, maybeAuthenticatedUser, e_1, enableAutoMerge, mergeWhenPossible, getPR, approvePR, result;
         var _this = this;
-        return __generator(this, function (_a) {
-            switch (_a.label) {
+        return __generator(this, function (_b) {
+            switch (_b.label) {
                 case 0:
                     requiredLabels = getInput('required-labels')
                         .split(',')
@@ -38495,11 +38495,6 @@ function run() {
                     merge = getInput('merge') === 'true';
                     mergeMethod = toMergeMethod(getInput('merge-method', { required: true }));
                     pr = payload.pull_request;
-                    // Check if the PR has the required labels
-                    if (!hasRequiredLabels(pr.labels)) {
-                        error("PR does not have the required labels ".concat(requiredLabels.join(', ')));
-                        return [2 /*return*/, Result.PRMergeSkipped];
-                    }
                     Octokit = utils_GitHub.plugin(throttling);
                     octokit = new Octokit(utils_getOctokitOptions(token, {
                         throttle: {
@@ -38513,28 +38508,71 @@ function run() {
                             },
                         },
                     }));
+                    hasLabels = hasRequiredLabels(pr.labels);
+                    _loop_1 = function (delay) {
+                        var data;
+                        return __generator(this, function (_c) {
+                            switch (_c.label) {
+                                case 0:
+                                    if (hasLabels) {
+                                        return [2 /*return*/, "break"];
+                                    }
+                                    return [4 /*yield*/, new Promise(function (resolve) { return setTimeout(resolve, delay); })];
+                                case 1:
+                                    _c.sent();
+                                    return [4 /*yield*/, octokit.rest.pulls.get({
+                                            owner: context.repo.owner,
+                                            repo: context.repo.repo,
+                                            pull_number: pr.number,
+                                        })];
+                                case 2:
+                                    data = (_c.sent()).data;
+                                    hasLabels = hasRequiredLabels(data.labels);
+                                    return [2 /*return*/];
+                            }
+                        });
+                    };
+                    _i = 0, _a = [0, 2000, 5000];
+                    _b.label = 1;
+                case 1:
+                    if (!(_i < _a.length)) return [3 /*break*/, 4];
+                    delay = _a[_i];
+                    return [5 /*yield**/, _loop_1(delay)];
+                case 2:
+                    state_1 = _b.sent();
+                    if (state_1 === "break")
+                        return [3 /*break*/, 4];
+                    _b.label = 3;
+                case 3:
+                    _i++;
+                    return [3 /*break*/, 1];
+                case 4:
+                    if (!hasLabels) {
+                        error("PR does not have the required labels ".concat(requiredLabels.join(', ')));
+                        return [2 /*return*/, Result.PRMergeSkipped];
+                    }
                     graphqlWithAuth = graphql2.defaults({
                         headers: {
                             authorization: "token ".concat(token),
                         },
                     });
                     maybeAuthenticatedUser = null;
-                    _a.label = 1;
-                case 1:
-                    _a.trys.push([1, 3, , 4]);
+                    _b.label = 5;
+                case 5:
+                    _b.trys.push([5, 7, , 8]);
                     return [4 /*yield*/, octokit.rest.users.getAuthenticated()];
-                case 2:
-                    maybeAuthenticatedUser = (_a.sent()).data;
+                case 6:
+                    maybeAuthenticatedUser = (_b.sent()).data;
                     core_debug("Authenticated user: ".concat(maybeAuthenticatedUser.id));
-                    return [3 /*break*/, 4];
-                case 3:
-                    e_1 = _a.sent();
+                    return [3 /*break*/, 8];
+                case 7:
+                    e_1 = _b.sent();
                     warning('Error fetching authenticated user');
                     if (isDebug() && (e_1 instanceof Error || typeof e_1 === 'string')) {
                         warning(e_1);
                     }
-                    return [3 /*break*/, 4];
-                case 4:
+                    return [3 /*break*/, 8];
+                case 8:
                     enableAutoMerge = function () { return run_awaiter(_this, void 0, void 0, function () {
                         var repository, e_2;
                         return __generator(this, function (_a) {
@@ -38583,11 +38621,11 @@ function run() {
                         });
                     }); };
                     mergeWhenPossible = function () { return run_awaiter(_this, void 0, void 0, function () {
-                        var _loop_1, i, state_1;
+                        var _loop_2, i, state_2;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
-                                    _loop_1 = function (i) {
+                                    _loop_2 = function (i) {
                                         var livePR, mergeable, e_3, delay;
                                         return __generator(this, function (_b) {
                                             switch (_b.label) {
@@ -38645,12 +38683,12 @@ function run() {
                                     };
                                     i = 0;
                                     _a.label = 1;
-                                case 1: return [5 /*yield**/, _loop_1(i)];
+                                case 1: return [5 /*yield**/, _loop_2(i)];
                                 case 2:
-                                    state_1 = _a.sent();
-                                    if (typeof state_1 === "object")
-                                        return [2 /*return*/, state_1.value];
-                                    if (state_1 === "break")
+                                    state_2 = _a.sent();
+                                    if (typeof state_2 === "object")
+                                        return [2 /*return*/, state_2.value];
+                                    if (state_2 === "break")
                                         return [3 /*break*/, 4];
                                     _a.label = 3;
                                 case 3:
@@ -38731,27 +38769,27 @@ function run() {
                         });
                     }); };
                     setOutput('success', 'true');
-                    if (!approve) return [3 /*break*/, 6];
+                    if (!approve) return [3 /*break*/, 10];
                     info('Approving PR');
                     return [4 /*yield*/, approvePR()];
-                case 5:
-                    _a.sent();
-                    _a.label = 6;
-                case 6:
+                case 9:
+                    _b.sent();
+                    _b.label = 10;
+                case 10:
                     result = Result.PRMergeSkipped;
-                    if (!merge) return [3 /*break*/, 10];
-                    if (!autoMerge) return [3 /*break*/, 8];
+                    if (!merge) return [3 /*break*/, 14];
+                    if (!autoMerge) return [3 /*break*/, 12];
                     return [4 /*yield*/, enableAutoMerge()];
-                case 7:
-                    result = _a.sent();
-                    return [3 /*break*/, 10];
-                case 8:
+                case 11:
+                    result = _b.sent();
+                    return [3 /*break*/, 14];
+                case 12:
                     info('Merging when possible');
                     return [4 /*yield*/, mergeWhenPossible()];
-                case 9:
-                    result = _a.sent();
-                    _a.label = 10;
-                case 10:
+                case 13:
+                    result = _b.sent();
+                    _b.label = 14;
+                case 14:
                     info('Finished!');
                     return [2 /*return*/, result];
             }
