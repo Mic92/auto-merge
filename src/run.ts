@@ -1,7 +1,6 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
 import { EmitterWebhookEvent } from '@octokit/webhooks';
-import { Label } from '@octokit/webhooks-types';
 import { getOctokitOptions, GitHub } from '@actions/github/lib/utils';
 import { throttling } from '@octokit/plugin-throttling';
 import { Result } from './result';
@@ -29,7 +28,7 @@ export async function run(): Promise<Result> {
     .split(',')
     .map((label: string) => label.trim());
 
-  const hasRequiredLabels = (labels: Label[]): boolean => {
+  const hasRequiredLabels = (labels: { name: string }[]): boolean => {
     if (requiredLabels.length === 0) {
       return true;
     }
@@ -67,14 +66,6 @@ export async function run(): Promise<Result> {
 
   const pr = payload.pull_request;
 
-  // Check if the PR has the required labels
-  if (!hasRequiredLabels(pr.labels)) {
-    core.error(
-      `PR does not have the required labels ${requiredLabels.join(', ')}`,
-    );
-    return Result.PRMergeSkipped;
-  }
-
   const Octokit: typeof GitHub = GitHub.plugin(throttling as any);
   const octokit = new Octokit(
     getOctokitOptions(token, {
@@ -92,6 +83,28 @@ export async function run(): Promise<Result> {
       },
     }),
   );
+
+  // Dependabot labels a PR right after opening it, so the payload of the
+  // "opened" event usually carries no labels yet.
+  let hasLabels = hasRequiredLabels(pr.labels);
+  for (const delay of [0, 2000, 5000]) {
+    if (hasLabels) {
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    const { data } = await octokit.rest.pulls.get({
+      owner: context.repo.owner,
+      repo: context.repo.repo,
+      pull_number: pr.number,
+    });
+    hasLabels = hasRequiredLabels(data.labels);
+  }
+  if (!hasLabels) {
+    core.error(
+      `PR does not have the required labels ${requiredLabels.join(', ')}`,
+    );
+    return Result.PRMergeSkipped;
+  }
 
   const graphqlWithAuth = graphql.defaults({
     headers: {
