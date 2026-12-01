@@ -3,8 +3,8 @@ import * as github from '@actions/github';
 import { EmitterWebhookEvent } from '@octokit/webhooks';
 import { getOctokitOptions, GitHub } from '@actions/github/lib/utils';
 import { throttling } from '@octokit/plugin-throttling';
+import { setTimeout } from 'node:timers/promises';
 import { Result } from './result';
-import { graphql } from '@octokit/graphql';
 
 type MergeMethod = 'merge' | 'squash' | 'rebase';
 const mergeMethods: ReadonlyArray<MergeMethod> = ['merge', 'squash', 'rebase'];
@@ -91,7 +91,7 @@ export async function run(): Promise<Result> {
     if (hasLabels) {
       break;
     }
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    await setTimeout(delay);
     const { data } = await octokit.rest.pulls.get({
       owner: context.repo.owner,
       repo: context.repo.repo,
@@ -105,12 +105,6 @@ export async function run(): Promise<Result> {
     );
     return Result.PRMergeSkipped;
   }
-
-  const graphqlWithAuth = graphql.defaults({
-    headers: {
-      authorization: `token ${token}`,
-    },
-  });
 
   let maybeAuthenticatedUser:
     | Awaited<
@@ -134,7 +128,7 @@ export async function run(): Promise<Result> {
     Result.AutoMergeEnabled | Result.PRMerged
   > => {
     core.info('Enabling auto merge');
-    const { repository } = (await graphqlWithAuth(
+    const { repository } = (await octokit.graphql(
       `
         query ($owner: String!, $name: String!) {
           repository(owner: $owner, name: $name) {
@@ -150,7 +144,7 @@ export async function run(): Promise<Result> {
     }
 
     try {
-      await graphqlWithAuth(
+      await octokit.graphql(
         `
           mutation ($id: ID!, $mergeMethod: PullRequestMergeMethod!, $expectedHeadOid: GitObjectID!) {
             enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $mergeMethod, expectedHeadOid: $expectedHeadOid }) {
@@ -227,7 +221,7 @@ export async function run(): Promise<Result> {
 
       const delay = retryDelays[Math.min(retryDelays.length - 1, i)];
       core.info(`Retry in ${delay} ms`);
-      await new Promise<void>((resolve) => setTimeout(() => resolve(), delay));
+      await setTimeout(delay);
     }
     core.error('Timed out');
     throw new Error('Timed out');
