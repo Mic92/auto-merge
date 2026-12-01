@@ -38557,12 +38557,14 @@ function run() {
                         },
                     });
                     maybeAuthenticatedUser = null;
+                    if (!approve) return [3 /*break*/, 8];
                     _b.label = 5;
                 case 5:
                     _b.trys.push([5, 7, , 8]);
                     return [4 /*yield*/, octokit.rest.users.getAuthenticated()];
                 case 6:
-                    maybeAuthenticatedUser = (_b.sent()).data;
+                    maybeAuthenticatedUser = (_b.sent())
+                        .data;
                     core_debug("Authenticated user: ".concat(maybeAuthenticatedUser.id));
                     return [3 /*break*/, 8];
                 case 7:
