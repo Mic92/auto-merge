@@ -103,7 +103,7 @@ Currently, there is no test suite. When making changes:
 The action uses:
 
 - `@actions/github` and `@octokit` for GitHub API
-- `@vercel/ncc` for bundling
+- `esbuild` for bundling
 - TypeScript for type safety
 
 ## Questions?
