@@ -25420,6 +25420,7 @@ throttling.VERSION = VERSION7;
 throttling.triggersNotification = triggersNotification;
 
 // src/run.ts
+var import_promises = require("node:timers/promises");
 var mergeMethods = ["merge", "squash", "rebase"];
 var isMergeMethod = (method) => {
   return mergeMethods.includes(method);
@@ -25481,7 +25482,7 @@ async function run() {
     if (hasLabels) {
       break;
     }
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    await (0, import_promises.setTimeout)(delay);
     const { data } = await octokit.rest.pulls.get({
       owner: context3.repo.owner,
       repo: context3.repo.repo,
@@ -25495,11 +25496,6 @@ async function run() {
     );
     return 9 /* PRMergeSkipped */;
   }
-  const graphqlWithAuth = graphql2.defaults({
-    headers: {
-      authorization: `token ${token}`
-    }
-  });
   let maybeAuthenticatedUser = null;
   if (approve) {
     try {
@@ -25514,7 +25510,7 @@ async function run() {
   }
   const enableAutoMerge = async () => {
     info("Enabling auto merge");
-    const { repository } = await graphqlWithAuth(
+    const { repository } = await octokit.graphql(
       `
         query ($owner: String!, $name: String!) {
           repository(owner: $owner, name: $name) {
@@ -25528,7 +25524,7 @@ async function run() {
       throw new Error("Auto merge is not enabled on the repo");
     }
     try {
-      await graphqlWithAuth(
+      await octokit.graphql(
         `
           mutation ($id: ID!, $mergeMethod: PullRequestMergeMethod!, $expectedHeadOid: GitObjectID!) {
             enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $mergeMethod, expectedHeadOid: $expectedHeadOid }) {
@@ -25598,7 +25594,7 @@ async function run() {
       }
       const delay = retryDelays[Math.min(retryDelays.length - 1, i)];
       info(`Retry in ${delay} ms`);
-      await new Promise((resolve) => setTimeout(() => resolve(), delay));
+      await (0, import_promises.setTimeout)(delay);
     }
     error("Timed out");
     throw new Error("Timed out");

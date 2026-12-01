@@ -37,6 +37,8 @@ Thank you for your interest in contributing to auto-merge! This document provide
 - `npm run build` - Build the action (required before committing)
 - `npm run watch` - Watch mode for development
 - `npm run lint` - Check code formatting
+- `npm run typecheck` - Type-check with `tsc`
+- `npm test` - Build and run the tests against the bundle
 - `npm run prettier` - Format code
 
 ### Nix-specific Commands

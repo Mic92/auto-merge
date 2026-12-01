@@ -8,9 +8,8 @@
     "noFallthroughCasesInSwitch": true,
     "strictNullChecks": true,
     "esModuleInterop": true,
-    "rootDir": "src",
     "moduleResolution": "bundler"
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "test/**/*"],
   "exclude": ["node_modules"]
 }
